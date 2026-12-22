@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=Kyot
+Name[pt_BR]=Kyot
+GenericName=Terminal Emulator
+GenericName[pt_BR]=Emulador de terminal
+Comment=Your terminal. Your rules.
+Comment[pt_BR]=Seu terminal. Suas regras.
+TryExec=kyot
+Exec=kyot
+Icon=kyot
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=terminal;console;shell;command;prompt;rust;kyot;
+StartupNotify=true
+Actions=NewWindow;
+X-KDE-AuthorizeAction=shell_access
+X-KDE-Shortcuts=Ctrl+Alt+T
+X-TerminalArgExec=-e
+X-TerminalArgDir=--workdir=
+
+[Desktop Action NewWindow]
+Name=New Window
+Name[pt_BR]=Nova janela
+Exec=kyot

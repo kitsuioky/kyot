@@ -1,0 +1,34 @@
+[package]
+name = "kyot"
+version = "1.0.0"
+edition = "2021"
+description = "GPU terminal with independent tabs, split panes and native images"
+license = "MIT"
+authors = ["kitsuioky"]
+repository = "https://github.com/kitsuioky/kyot"
+
+[dependencies]
+winit = { version = "0.29", default-features = false, features = ["rwh_06"] }
+wgpu = "0.19"
+pollster = "0.3"
+bytemuck = { version = "1", features = ["derive"] }
+freetype-rs = "0.38"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "0.29", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+portable-pty = "0.9"
+arboard = { version = "3", default-features = false }
+fontdb = "0.23"
+freetype-rs = { version = "0.38", features = ["bundled"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

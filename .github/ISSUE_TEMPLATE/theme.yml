@@ -1,0 +1,41 @@
+name: Share a theme
+description: Submit a theme or theme pack for the Kyot community gallery.
+title: "[Theme] "
+labels: [theme]
+body:
+  - type: markdown
+    attributes:
+      value: "Share your colors! See THEMES.md for the format. Please do not include personal paths, secrets or executable scripts."
+  - type: input
+    id: name
+    attributes:
+      label: Theme name
+      placeholder: midnight-garden
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author / GitHub username
+  - type: textarea
+    id: theme
+    attributes:
+      label: Theme JSON
+      description: Paste the theme's JSON, including both eight-color palettes.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: Screenshot and notes
+      description: Attach a screenshot from Kyot, and note the compositor and font used.
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Permission
+      options:
+        - label: I have permission to share this theme under the project's MIT license.
+          required: true

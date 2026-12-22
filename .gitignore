@@ -1,0 +1,9 @@
+/target/
+/dist/
+/artifacts/
+/flatpak-stage/
+/flatpak-root/
+/flatpak-build/
+/flatpak-repo/
+/.flatpak-builder/
+*.deb

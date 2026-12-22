@@ -1,0 +1,155 @@
+name: Build and release Kyot
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish the Cargo version as a release after all builds pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.release || false }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  themes:
+    name: Validate themes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check-themes.py
+
+  build:
+    name: ${{ matrix.id }}
+    needs: themes
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: debian-13-amd64, distro: debian-13, runner: ubuntu-24.04, image: "debian:13", manager: apt, package: deb}
+          - {id: debian-13-arm64, distro: debian-13, runner: ubuntu-24.04-arm, image: "debian:13", manager: apt, package: deb}
+          - {id: fedora-amd64, distro: fedora, runner: ubuntu-24.04, image: "fedora:latest", manager: dnf, package: rpm}
+          - {id: fedora-arm64, distro: fedora, runner: ubuntu-24.04-arm, image: "fedora:latest", manager: dnf, package: rpm}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Minimal containers need git and curl before checkout / Rust setup.
+      - name: Install system dependencies
+        env:
+          MANAGER: ${{ matrix.manager }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          case "$MANAGER" in
+            apt)
+              apt-get update
+              apt-get install -y --no-install-recommends git ca-certificates curl build-essential \
+                pkg-config libxkbcommon-dev libwayland-dev libudev-dev libfreetype6-dev \
+                fontconfig fonts-dejavu-core dpkg-dev python3 tar gzip libarchive-tools zstd \
+                libx11-6 libxcursor1 libxi6 libxrandr2
+              ;;
+            dnf)
+              dnf install -y git ca-certificates curl-minimal gcc gcc-c++ make pkgconf-pkg-config \
+                libxkbcommon-devel wayland-devel systemd-devel freetype-devel fontconfig \
+                dejavu-sans-mono-fonts python3 tar gzip rpm-build libX11 libXcursor libXi libXrandr
+              ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ matrix.id }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ matrix.id }}-
+      - name: Tests without a desktop session
+        run: cargo test --release --locked
+      - name: Build native binaries and packages
+        env:
+          DISTRO: ${{ matrix.distro }}
+          PACKAGE: ${{ matrix.package }}
+        run: bash scripts/build-ci-artifacts.sh "$DISTRO" "$PACKAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kyot-${{ matrix.id }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+
+  flatpak:
+    needs: build
+    uses: ./.github/workflows/flatpak.yml
+
+  release:
+    name: Publish release
+    needs: [themes, build, flatpak]
+    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: kyot-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish only verified complete builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')"
+          TAG="v$VERSION"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+            echo "Tag does not match Cargo version" >&2
+            exit 1
+          fi
+          cd release-assets
+          for sum in *.sha256; do sha256sum --check "$sum"; done
+          for ext in deb rpm pkg.tar.zst flatpak; do
+            compgen -G "*.$ext" > /dev/null || { echo "Missing format: $ext"; exit 1; }
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          allowed = (".deb", ".rpm", ".pkg.tar.zst", ".flatpak", ".sha256")
+          assert all(p.is_file() and p.name.endswith(allowed) for p in Path(".").iterdir()), "Unexpected non-Linux asset"
+          for suffix, count in {".deb": 2, ".rpm": 2, ".pkg.tar.zst": 2, ".flatpak": 2}.items():
+              actual = list(Path(".").glob("*" + suffix))
+              assert len(actual) == count, (suffix, actual)
+          PY
+          cd ..
+          git archive --format=tar.gz --prefix="kyot-$VERSION/" HEAD > "release-assets/kyot-$VERSION-source.tar.gz"
+          git archive --format=zip --prefix="kyot-$VERSION/" HEAD > "release-assets/kyot-$VERSION-source.zip"
+          (cd release-assets && sha256sum * > SHA256SUMS)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite assets" >&2
+            exit 1
+          fi
+          gh release create "$TAG" release-assets/* --target "$GITHUB_SHA" \
+            --title "Kyot $VERSION — Your terminal. Your rules." \
+            --notes-file docs/RELEASE-v1.0.0.md --draft
+          gh release edit "$TAG" --draft=false --latest

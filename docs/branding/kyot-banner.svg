@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Kyot — Your terminal. Your rules.</title>
+  <desc id="desc">Kyot: terminal com abas, painéis e imagens nativas, feito em Rust.</desc>
+  <rect x="1" y="1" width="1198" height="358" rx="24" fill="#08090b" stroke="#30323a"/>
+  <svg x="56" y="65" width="224" height="224" viewBox="33 41 1026 1010">
+    <rect x="33" y="41" width="1026" height="1010" rx="164" fill="#000"/>
+    <path d="M243 212 L640 546 L243 880 L243 695 L426 546 L243 397 Z" fill="#fff"/>
+    <path d="M697 237 H851 V855 H697 Z" fill="#bfbfbf"/>
+  </svg>
+  <g font-family="DejaVu Sans Mono, monospace">
+    <text x="322" y="155" fill="#fdfdfd" font-size="88" font-weight="700" letter-spacing="-4">Kyot</text>
+    <text x="326" y="210" fill="#c4c6cf" font-size="28">Your terminal. Your rules.</text>
+    <text x="327" y="261" fill="#858a98" font-size="15" letter-spacing="2">ABAS / PAINÉIS / IMAGENS</text>
+  </g>
+  <g transform="translate(1010 74)">
+    <rect width="13" height="13" rx="3" fill="#7dcfff"/>
+    <rect x="22" width="13" height="13" rx="3" fill="#f7768e"/>
+    <rect x="44" width="13" height="13" rx="3" fill="#e0af68"/>
+  </g>
+  <path d="M326 295H1126" stroke="#282b34"/>
+  <text x="1126" y="320" text-anchor="end" fill="#858a98" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2">KYOT</text>
+</svg>

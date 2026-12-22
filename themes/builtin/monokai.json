@@ -1,0 +1,28 @@
+{
+  "name": "monokai",
+  "foreground": "#f8f8f2",
+  "background": "#272822",
+  "cursor": "#f8f8f0",
+  "selection_background": "#49483e",
+  "selection_foreground": "",
+  "normal": [
+    "#272822",
+    "#f92672",
+    "#a6e22e",
+    "#f4bf75",
+    "#66d9ef",
+    "#ae81ff",
+    "#a1efe4",
+    "#f8f8f2"
+  ],
+  "bright": [
+    "#75715e",
+    "#f92672",
+    "#a6e22e",
+    "#f4bf75",
+    "#66d9ef",
+    "#ae81ff",
+    "#a1efe4",
+    "#f9f8f5"
+  ]
+}
